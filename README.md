@@ -1,61 +1,88 @@
 <div align="center">
 
+<img src="docs/screenshots/hero.png" alt="Orbit" width="100%" />
+
 # Orbit
 
-### A personal portal for one person, on their own server.
+### Your everyday life, in one calm place.
 
-One site, opened with a passkey, with two apps inside: **spending**, the daily operations and their statistics, and a **watchlist** of films and series. Claude can read and change both through an MCP connector the owner authorizes.
+Where your money goes, what you want to watch next, and an assistant that can keep both up to date for you.
+One portal, on your own server, opened with a single touch of your passkey.
 
-`Passkeys` &nbsp;•&nbsp; `Web · React` &nbsp;•&nbsp; `Fastify · PostgreSQL` &nbsp;•&nbsp; `MCP` &nbsp;•&nbsp; `English & French` &nbsp;•&nbsp; `Self-hosted`
+`Passkeys` &nbsp;•&nbsp; `React` &nbsp;•&nbsp; `Fastify · PostgreSQL` &nbsp;•&nbsp; `Claude via MCP` &nbsp;•&nbsp; `English & French` &nbsp;•&nbsp; `Self-hosted`
 
 </div>
 
 ---
 
-## What it does
+<img src="docs/screenshots/home.png" alt="The home page: a glance at each app" width="100%" />
 
-### The portal
+## Why Orbit
 
-- **One account, one passkey** • there is a single owner and no sign-up, password or code: the portal opens with a passkey (WebAuthn). The first one is created with an enrollment token set on the server for that purpose; the others are added from the account page, and the last one can't be removed.
-- **Home and app switcher** • a tile per app with a glance at it, and a switcher in the bar to jump between them. Each app is loaded only once it is opened.
-- **Account** • the passkeys, the apps connected through OAuth (such as Claude) with when each was authorized and last used, revoking one at once, the language, signing out.
-- **English and French** • every screen follows the browser's or the device's language, or the one picked in the settings; amounts and dates are written the way that language writes them.
+- **Nothing to remember** • no password, no code, no sign-up. Touch the sun on the sign-in page, confirm with Face ID or Touch ID, and you are in.
+- **Yours, entirely** • one owner, one server, one database. Your spending and your tastes never leave the machine you run.
+- **Calm by design** • a light, Apple-like interface with no ads, no streaks and no notifications: open it, see what matters, close it.
+- **At home on every screen** • a sidebar on a computer, a tab bar and sheets rising from the bottom on a phone.
+- **Speaks your language** • English or French, with amounts and dates written the way each one writes them (`€1,234.50` or `1 234,50 €`).
+- **Works with Claude** • connect Claude once, and ask it to log a coffee, sum up your month or add a film to your list.
+
+## The apps
+
+| App | What it does for you |
+| --- | --- |
+| **Spending** | Log every expense in seconds, in any currency, and see at a glance where your money goes, month after month. |
+| **Watchlist** | Keep every film and series you want to see, follow the ones you are watching, and rate the ones you have seen. |
+
+More apps can join the portal: each one plugs into the same home page, sidebar and passkey.
 
 ### Spending
 
-- **Statistics** • for a month, a year or everything, for every category or the ones picked: the total against the period before (by the same day while it runs), the curve of the spending over the period before's, the breakdown by category as a ring, the number of operations, what a day and an operation cost on average, the busiest day, the five costliest operations, the weekdays, the share paid online, and the last twelve months. The server works them out.
-- **Operations list** • operations grouped by day with day totals, a search, and filters by category and by date.
-- **Operations** • amount in any currency, converted to euros at the reference rate of the operation's own day ([Frankfurter](https://frankfurter.dev), ECB data) plus the 1% a bank adds; category, name, note, place, online or not.
-- **Recurring operations** • a rent or a subscription is kept apart, in the settings: every 1, 3, 6 or 12 months from a first day, until an end day if any, paused or not. Each occurrence is logged on its day as a plain operation, which can then be changed on its own.
-- **Trash** • a deleted operation goes to a trash it can be restored from or deleted for good; after 30 days there, it is deleted for good on its own.
+<img src="docs/screenshots/statistics.png" alt="Spending statistics for a month" width="100%" />
 
-### The watchlist
+- **Statistics that tell a story** • this month against the last one by the same day, the curve of your spending, a ring of your categories, your busiest day, your five biggest expenses, the weekdays you spend most on, the share paid online and the last twelve months at a glance. For a month, a year or everything, for every category or only the ones you pick.
+- **Logging in seconds** • an amount, a category, done. Names and cities you have used before are offered as you type, **Locate** fills in the city you are in, and any currency is converted to euros at the rate of that very day.
+- **Rent and subscriptions, handled** • declare a recurring expense once (every month, quarter, half-year or year) and each occurrence appears on its day by itself.
+- **A safety net** • a deleted operation waits 30 days in the trash, ready to be restored.
 
-- **Three statuses** • every film or series is **to watch**, **watching** or **watched**.
-- **To watch** • shelved by genre, by saga (in release order) or as one list, filtered by kind and searched.
-- **Watching** • the titles started and not finished, latest started first.
-- **Watched** • a wall of posters by year watched or by rating, filtered by year and kind, each title rated in half stars with a comment.
-- **Catalog** • titles are searched and described by [TMDB](https://www.themoviedb.org), with where to watch them in France from JustWatch. The server calls TMDB itself, so its token never reaches the browser.
+<img src="docs/screenshots/operations.png" alt="The operations, grouped by day" width="100%" />
 
-### Claude, through MCP
+### Watchlist
 
-The backend serves an MCP endpoint (`/mcp`). Claude, or any MCP client, registers itself with OAuth 2.1, the owner approves it on the portal with the passkey, and it can then search and log budget operations, read a month's summary, search the watchlist, read a title's details, add a title and rate one. Write tools are marked as such, so the client asks before running them. Each connection shows in the account page and can be revoked at once.
+<img src="docs/screenshots/to-watch.png" alt="The titles to watch" width="100%" />
 
-## What's inside
+- **Three shelves** • every title is **to watch**, **watching** or **watched**, and moves from one to the next in a tap.
+- **Find anything** • search the whole catalog as you type and add a title at once, with its poster, summary, length or seasons, and where to stream, rent or buy it in France.
+- **Sagas in order** • the films of a saga line up in release order, with what you have seen and what is left.
+- **Your own wall of fame** • what you have watched, shelved by year or by rating, each title rated in half stars with a comment.
+
+<img src="docs/screenshots/watched.png" alt="The titles watched, by year, with their ratings" width="100%" />
+
+### Claude, as your assistant
+
+Orbit serves an MCP endpoint. Add it to Claude as a connector, approve it once with your passkey, and Claude can search and log your expenses, sum up a month, manage your recurring expenses, search your watchlist, describe a title, add one and rate it. Claude asks before changing anything, and you can cut its access from your account page at any moment.
+
+> *“I just paid 4.50 € for a coffee at Slake.”* &nbsp;•&nbsp; *“How much did I spend at restaurants this month?”* &nbsp;•&nbsp; *“Add Interstellar to my list.”*
+
+## On your phone
+
+<img src="docs/screenshots/phone.png" alt="Orbit on a phone: home, statistics, operations and watchlist" width="100%" />
+
+## Under the hood
 
 | Component | What it is |
 | --- | --- |
-| **[Backend](backend/README.md)** | Fastify + PostgreSQL: the passkey identity, the OAuth server for MCP clients, the MCP endpoint, and the data of the budget and the watchlist |
-| **[Web](web/README.md)** | The portal and its two apps, a single React build served by Caddy |
+| **[Backend](backend/README.md)** | Fastify + PostgreSQL: the passkey identity, the OAuth server for MCP clients, the MCP endpoint, and the data of every app |
+| **[Web](web/README.md)** | The portal and its apps, a single React build served by Caddy |
 
 **Backend** • Node 24 · Fastify 5 · TypeScript · Prisma 7 · PostgreSQL · Zod · SimpleWebAuthn · MCP SDK
 **Web** • React 19 · TypeScript · Vite · Tailwind CSS · React Router · SimpleWebAuthn · Caddy
 
-## Layout
+Exchange rates come from [Frankfurter](https://frankfurter.dev) (ECB data), films and series from [TMDB](https://www.themoviedb.org) with offers from JustWatch, and cities from Geoapify. The server calls each of them itself, so no key ever reaches the browser.
 
 ```
 ├─ backend/    Fastify server, Prisma schema and migrations
 ├─ web/        The portal and its apps
+├─ docs/       The screenshots of this page
 └─ .github/    Checks and deployment to Dokploy
 ```
 
@@ -75,3 +102,7 @@ To set it up, once:
    - the secret `DOKPLOY_API_KEY`.
 
 A failed deployment fails the run with Dokploy's error message; *Re-run jobs* tries again.
+
+<div align="center">
+<sub>The screenshots show made-up data.</sub>
+</div>
