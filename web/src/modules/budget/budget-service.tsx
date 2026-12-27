@@ -167,6 +167,17 @@ async function listTrash(): Promise<TrashedOperation[]> {
 }
 
 /**
+ * @function eraseOperation
+ * @description Erases an operation in the trash for good
+ *
+ * @param {string} id The operation's id
+ * @returns {Promise<void>} Resolves once it is erased
+ */
+async function eraseOperation(id: string): Promise<void> {
+    await fetchWithAuthentication(path('operations/trash', id), { method: 'DELETE' }, z.unknown());
+}
+
+/**
  * @function restoreOperation
  * @description Takes an operation out of the trash, back into the budget
  *
@@ -335,6 +346,7 @@ export default {
     suggestions,
     listTrash,
     restoreOperation,
+    eraseOperation,
     listRecurring,
     createRecurring,
     updateRecurring,

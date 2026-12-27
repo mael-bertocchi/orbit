@@ -1,3 +1,4 @@
+import AlertComponent from 'components/alert/alert';
 import EmptyStateComponent from 'components/empty-state/empty-state';
 import SheetComponent from 'components/sheet/sheet';
 import SpinnerComponent from 'components/spinner/spinner';
@@ -26,7 +27,7 @@ interface BudgetTrashComponentProps {
 /**
  * @function TrashListComponent
  * @description The deleted operations, the most recently deleted first, each with a button putting it back in the
- * budget. Read from the server each time the trash opens.
+ * budget and one erasing it for good once confirmed. Read from the server each time the trash opens.
  *
  * @returns {JSX.Element} The list
  */
@@ -36,7 +37,8 @@ function TrashListComponent(): JSX.Element {
     const { showToast }: ToastContextProps = useToastContext();
     const [operations, setOperations] = useState<Maybe<TrashedOperation[]>>(null);
     const [failure, setFailure] = useState<Maybe<string>>(null);
-    const [restoring, setRestoring] = useState<Maybe<string>>(null);
+    const [busy, setBusy] = useState<Maybe<string>>(null);
+    const [erasing, setErasing] = useState<Maybe<string>>(null);
     const categories = categoriesOf(document.categories);
 
     useEffect(() => {
@@ -48,7 +50,7 @@ function TrashListComponent(): JSX.Element {
      * @description Puts one operation back in the budget, then reads the budget again so it shows there
      */
     const restore = async (id: string): Promise<void> => {
-        setRestoring(id);
+        setBusy(id);
 
         try {
             await budgetService.restoreOperation(id);
@@ -57,7 +59,31 @@ function TrashListComponent(): JSX.Element {
         } catch (error: unknown) {
             showToast(messageOf(error));
         } finally {
-            setRestoring(null);
+            setBusy(null);
+        }
+    };
+
+    /**
+     * @function confirmErase
+     * @description Erases for good the operation whose deletion was confirmed
+     */
+    const confirmErase = async (): Promise<void> => {
+        if (erasing === null) {
+            return;
+        }
+
+        const id = erasing;
+
+        setErasing(null);
+        setBusy(id);
+
+        try {
+            await budgetService.eraseOperation(id);
+            setOperations((current) => current?.filter((operation) => operation.id !== id) ?? null);
+        } catch (error: unknown) {
+            showToast(messageOf(error));
+        } finally {
+            setBusy(null);
         }
     };
 
@@ -78,24 +104,32 @@ function TrashListComponent(): JSX.Element {
     }
 
     return (
-        <div className='card divide-y divide-hairline overflow-hidden'>
-            {operations.map((operation) => (
-                <div key={operation.id} className='flex items-center gap-3 px-4 py-3'>
-                    <span className='min-w-0 flex-1'>
-                        <span className='flex items-baseline justify-between gap-3'>
-                            <span className='truncate text-[15px] font-semibold'>{operation.name}</span>
-                            <span className='shrink-0 text-[15px] tabular-nums'>{money(operation.amount, currencyNamed(operation.currencyCode))}</span>
+        <>
+            <div className='card divide-y divide-hairline overflow-hidden'>
+                {operations.map((operation) => (
+                    <div key={operation.id} className='flex items-center gap-3 px-4 py-3'>
+                        <span className='min-w-0 flex-1'>
+                            <span className='flex items-baseline justify-between gap-3'>
+                                <span className='truncate text-[15px] font-semibold'>{operation.name}</span>
+                                <span className='shrink-0 text-[15px] tabular-nums'>{money(operation.amount, currencyNamed(operation.currencyCode))}</span>
+                            </span>
+                            <span className='block text-[12px] text-ink-tertiary'>
+                                {[categoryName(categoryOrFallback(categories, operation.categoryId)), relativeDay(operation.date), t('trash.deletedOn', { date: relativeDay(operation.deletedAt) })].join(' • ')}
+                            </span>
                         </span>
-                        <span className='block text-[12px] text-ink-tertiary'>
-                            {[categoryName(categoryOrFallback(categories, operation.categoryId)), relativeDay(operation.date), t('trash.deletedOn', { date: relativeDay(operation.deletedAt) })].join(' • ')}
+                        <span className='flex shrink-0 flex-col gap-1.5 sm:flex-row'>
+                            <button type='button' disabled={busy !== null} onClick={() => void restore(operation.id)} className='rounded-full bg-fill px-3.5 py-1.5 text-[14px] font-medium text-accent transition hover:bg-fill-strong disabled:opacity-50'>
+                                {t('trash.restore')}
+                            </button>
+                            <button type='button' disabled={busy !== null} onClick={() => setErasing(operation.id)} className='rounded-full bg-fill px-3.5 py-1.5 text-[14px] font-medium text-negative-text transition hover:bg-fill-strong disabled:opacity-50'>
+                                {t('trash.erase')}
+                            </button>
                         </span>
-                    </span>
-                    <button type='button' disabled={restoring !== null} onClick={() => void restore(operation.id)} className='shrink-0 rounded-full bg-fill px-3.5 py-1.5 text-[14px] font-medium text-accent transition hover:bg-fill-strong disabled:opacity-50'>
-                        {t('trash.restore')}
-                    </button>
-                </div>
-            ))}
-        </div>
+                    </div>
+                ))}
+            </div>
+            <AlertComponent open={erasing !== null} title={t('trash.confirmErase')} message={t('common.irreversible')} action={t('trash.erase')} onConfirm={() => void confirmErase()} onCancel={() => setErasing(null)} />
+        </>
     );
 }
 
