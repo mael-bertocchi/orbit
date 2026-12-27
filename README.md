@@ -27,7 +27,7 @@ One site, opened with a passkey, with two apps inside: **spending**, the daily o
 - **Operations list** • operations grouped by day with day totals, a search, and filters by category and by date.
 - **Operations** • amount in any currency, converted to euros at the reference rate of the operation's own day ([Frankfurter](https://frankfurter.dev), ECB data) plus the 1% a bank adds; category, name, note, place, online or not.
 - **Recurring operations** • a rent or a subscription is kept apart, in the settings: every 1, 3, 6 or 12 months from a first day, until an end day if any, paused or not. Each occurrence is logged on its day as a plain operation, which can then be changed on its own.
-- **Trash** • a deleted operation goes to a trash it can be restored from.
+- **Trash** • a deleted operation goes to a trash it can be restored from or deleted for good; after 30 days there, it is deleted for good on its own.
 
 ### The watchlist
 

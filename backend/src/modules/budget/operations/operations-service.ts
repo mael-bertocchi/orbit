@@ -66,14 +66,38 @@ async function findOperation(transaction: Prisma.TransactionClient, id: string):
 }
 
 /**
+ * @constant TRASH_DAYS
+ * @description How many days an operation stays in the trash before it is erased for good.
+ */
+export const TRASH_DAYS = 30;
+
+/**
+ * @function emptyExpiredTrash
+ * @description Erases for good the operations that went to the trash more than `TRASH_DAYS` days ago. Nothing outside
+ * the trash shows them, so no revision changes.
+ *
+ * @param {PrismaClient} prisma The database client.
+ *
+ * @returns {Promise<void>} Resolves once they are erased.
+ */
+export async function emptyExpiredTrash(prisma: PrismaClient): Promise<void> {
+    const limit = new Date(Date.now() - TRASH_DAYS * 24 * 60 * 60 * 1000);
+
+    await prisma.budgetOperation.deleteMany({ where: { deletedAt: { lt: limit } } });
+}
+
+/**
  * @function listTrash
- * @description Reads the operations in the trash, the most recently deleted first.
+ * @description Reads the operations in the trash, the most recently deleted first, once those past `TRASH_DAYS` days
+ * are erased.
  *
  * @param {PrismaClient} prisma The database client.
  *
  * @returns {Promise<TrashedOperation[]>} The deleted operations.
  */
 export async function listTrash(prisma: PrismaClient): Promise<TrashedOperation[]> {
+    await emptyExpiredTrash(prisma);
+
     const rows = await prisma.budgetOperation.findMany({ where: { deletedAt: { not: null } }, orderBy: { deletedAt: 'desc' }, include: WITH_PLACE });
 
     return rows.flatMap((row) => (row.deletedAt !== null ? [trashedOf(row, row.deletedAt)] : []));
@@ -319,6 +343,32 @@ export async function restoreOperation(prisma: PrismaClient, id: string): Promis
         await bumpRevision(transaction);
 
         return operationOf(row);
+    });
+}
+
+/**
+ * @function eraseOperation
+ * @description Erases an operation in the trash for good. One still in the budget is refused with 409: it goes to the
+ * trash first.
+ *
+ * @param {PrismaClient} prisma The database client.
+ * @param {string} id The operation's id.
+ *
+ * @returns {Promise<void>} Resolves once it is erased.
+ */
+export async function eraseOperation(prisma: PrismaClient, id: string): Promise<void> {
+    await prisma.$transaction(async (transaction) => {
+        const existing = await findOperation(transaction, id);
+
+        if (existing === null) {
+            throw new RequestError(StatusCodes.NOT_FOUND, 'Unknown operation');
+        }
+
+        if (existing.deletedAt === null) {
+            throw new RequestError(StatusCodes.CONFLICT, 'Only an operation in the trash can be erased');
+        }
+
+        await transaction.budgetOperation.delete({ where: { id } });
     });
 }
 

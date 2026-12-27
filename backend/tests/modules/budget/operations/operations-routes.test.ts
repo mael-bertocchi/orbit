@@ -97,6 +97,20 @@ class OperationsTable {
 
         return Promise.resolve(this.rows[index]);
     });
+
+    delete = vi.fn(({ where }: { where: { id: string } }) => {
+        this.rows = this.rows.filter((row) => row.id !== where.id);
+
+        return Promise.resolve({});
+    });
+
+    deleteMany = vi.fn(({ where }: { where: { deletedAt: { lt: Date } } }) => {
+        const before = this.rows.length;
+
+        this.rows = this.rows.filter((row) => row.deletedAt === null || row.deletedAt >= where.deletedAt.lt);
+
+        return Promise.resolve({ count: before - this.rows.length });
+    });
 }
 
 /**
@@ -359,12 +373,14 @@ describe('the trash', () => {
     it('lists the deleted operations with when they were deleted', async () => {
         const { app, table } = await buildApp();
 
-        table.rows[0] = { ...table.rows[0], deletedAt: new Date('2026-10-25T08:00:00Z') };
+        const deletedAt = new Date(Date.now() - 24 * 60 * 60 * 1000);
+
+        table.rows[0] = { ...table.rows[0], deletedAt };
 
         const response = await app.inject({ method: 'GET', url: '/v1/budget/operations/trash' });
 
         expect(response.statusCode).toBe(StatusCodes.OK);
-        expect(response.json<{ data: { id: string; deletedAt: string }[] }>().data).toEqual([expect.objectContaining({ id: OPERATION_ID, deletedAt: '2026-10-25T08:00:00.000Z' })]);
+        expect(response.json<{ data: { id: string; deletedAt: string }[] }>().data).toEqual([expect.objectContaining({ id: OPERATION_ID, deletedAt: deletedAt.toISOString() })]);
 
         await app.close();
     });
@@ -378,6 +394,43 @@ describe('the trash', () => {
 
         expect(response.statusCode).toBe(StatusCodes.OK);
         expect(table.rows[0]?.deletedAt).toBeNull();
+
+        await app.close();
+    });
+
+    it('erases for good the operations deleted more than 30 days ago', async () => {
+        const { app, table } = await buildApp();
+
+        table.rows[0] = { ...table.rows[0], deletedAt: new Date(Date.now() - 31 * 24 * 60 * 60 * 1000) };
+        table.rows.push({ ...groceriesRow(), id: 'recent', deletedAt: new Date(Date.now() - 29 * 24 * 60 * 60 * 1000) });
+
+        const response = await app.inject({ method: 'GET', url: '/v1/budget/operations/trash' });
+
+        expect(response.statusCode).toBe(StatusCodes.OK);
+        expect(table.rows.map((row) => row.id)).toEqual(['recent']);
+
+        await app.close();
+    });
+
+    it('erases an operation in the trash for good', async () => {
+        const { app, table } = await buildApp();
+
+        table.rows[0] = { ...table.rows[0], deletedAt: new Date('2026-10-25T08:00:00Z') };
+
+        const response = await app.inject({ method: 'DELETE', url: `/v1/budget/operations/trash/${OPERATION_ID}` });
+
+        expect(response.statusCode).toBe(StatusCodes.NO_CONTENT);
+        expect(table.rows).toEqual([]);
+
+        await app.close();
+    });
+
+    it('refuses to erase an operation still in the budget', async () => {
+        const { app, table } = await buildApp();
+        const response = await app.inject({ method: 'DELETE', url: `/v1/budget/operations/trash/${OPERATION_ID}` });
+
+        expect(response.statusCode).toBe(StatusCodes.CONFLICT);
+        expect(table.rows).toHaveLength(1);
 
         await app.close();
     });

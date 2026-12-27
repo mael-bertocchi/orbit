@@ -1,7 +1,7 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { StatusCodes } from 'http-status-codes';
 import type { OperationCreateRequest, OperationListRequest, OperationTargetRequest, OperationUpdateRequest } from 'src/modules/budget/operations/operations-models';
-import { createOperation, deleteEveryOperation, deleteOperation, listOperations, listTrash, readOperation, restoreOperation, updateOperation } from 'src/modules/budget/operations/operations-service';
+import { createOperation, deleteEveryOperation, deleteOperation, eraseOperation, listOperations, listTrash, readOperation, restoreOperation, updateOperation } from 'src/modules/budget/operations/operations-service';
 import { placesContextOf, withPlace } from 'src/modules/budget/places/places-service';
 
 /**
@@ -100,6 +100,18 @@ async function restore(request: FastifyRequest<OperationTargetRequest>, reply: F
     reply.status(StatusCodes.OK).send({ data: operation });
 }
 
+/**
+ * @function erase
+ * @description Erases an operation in the trash for good.
+ *
+ * @returns {Promise<void>} Resolves when the answer is sent.
+ */
+async function erase(request: FastifyRequest<OperationTargetRequest>, reply: FastifyReply): Promise<void> {
+    await eraseOperation(request.server.prisma, request.params.operationId);
+
+    reply.status(StatusCodes.NO_CONTENT).send();
+}
+
 export default {
     list,
     read,
@@ -108,5 +120,6 @@ export default {
     update,
     remove,
     removeAll,
-    restore
+    restore,
+    erase
 };

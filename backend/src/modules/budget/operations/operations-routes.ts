@@ -6,7 +6,7 @@ import { OperationCreateSchema, OperationListQuerySchema, OperationParamsSchema,
 /**
  * @function operationsRoutes
  * @description Defines the routes of the operations: reading a page of them or one of them, logging one, changing one, moving one or all of them to the trash,
- * listing the trash and restoring from it.
+ * listing the trash, restoring from it and erasing from it for good.
  */
 export default function (fastify: FastifyInstance): void {
     fastify.get<OperationListRequest>('/', {
@@ -19,6 +19,13 @@ export default function (fastify: FastifyInstance): void {
     fastify.get('/trash', {
         preHandler: [fastify.identity.authenticate]
     }, operationsController.trash);
+
+    fastify.delete<OperationTargetRequest>('/trash/:operationId', {
+        preHandler: [fastify.identity.authenticate],
+        schema: {
+            params: OperationParamsSchema
+        }
+    }, operationsController.erase);
 
     fastify.get<OperationTargetRequest>('/:operationId', {
         preHandler: [fastify.identity.authenticate],
